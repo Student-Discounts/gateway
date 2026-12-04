@@ -2,6 +2,9 @@ services:
   kong:
     image: kong:3.9.4
     environment:
+      KONG_NGINX_HTTP_LIMIT_CONN_ZONE: "$$binary_remote_addr zone=sd_client:10m"
+      KONG_NGINX_PROXY_LIMIT_CONN: "sd_client ${SD_GATEWAY_MAX_CONCURRENT:-20}"
+      KONG_NGINX_PROXY_LIMIT_CONN_STATUS: "429"
       KONG_DATABASE: "off"
       KONG_DECLARATIVE_CONFIG: /kong/kong.yml
       KONG_PROXY_LISTEN: 0.0.0.0:8000
