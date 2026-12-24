@@ -36,6 +36,7 @@ docker compose -f compose.yaml -f compose.observability.yaml up -d --wait
 | `/api/v1/media-assets` | media | 8083 |
 | `/api/v1/catalog` | catalog | 8084 |
 | `/api/v1/search` | search | 8085 |
+| `/api/v1/antifraud` | antifraud | 8086 |
 
 Пути передаются сервисам без изменений. Пока порты catalog и search не поменяны в самих сервисах, их нужно запускать с `CATALOG_PORT=8084` и `SERVER_PORT=8085` соответственно.
 
@@ -48,10 +49,11 @@ docker compose -f compose.yaml -f compose.observability.yaml up -d --wait
 | Лимит частоты (FR-053) | `POST /api/v1/auth/login`, `POST /api/v1/auth/register`, у каждого свой счётчик | 10 запросов в минуту с одного IP, затем `429` с заголовком `Retry-After` |
 | Размер тела (FR-053) | все маршруты | 1 МБ, `413` при превышении |
 | | `/api/v1/media-assets` | 11 МБ, как `max-request-size` в media |
+| Лимит частоты и размер тела | `POST /api/v1/antifraud/events`, `POST /api/v1/antifraud/visitor-tokens` | 120 запросов в минуту с одного IP (общий счётчик для обоих путей), тело до 16 КБ |
 | CORS | все маршруты | origin `http://localhost:5173`; заголовки `Authorization`, `Content-Type`, `If-Match`, `Idempotency-Key`, `X-Correlation-ID`; без cookies |
 | Корреляционный идентификатор (NFR-030) | все маршруты | `X-Correlation-ID` от клиента передаётся сервису, если подходит под `[A-Za-z0-9._-]{1,64}` (формат, который принимают auth и submission); если заголовка нет или он недопустим, Kong генерирует UUID. Значение возвращается в ответе |
 
-Локально лимит считается в памяти Kong (`policy: local`). В профиле `prod` оба маршрута используют общий Valkey; при его недоступности вход и регистрация не обходят лимит.
+Локально лимит считается в памяти Kong (`policy: local`). В профиле `prod` маршруты входа и регистрации используют общий Valkey; при его недоступности вход и регистрация не обходят лимит. Лимит антифрода остаётся локальным для каждого экземпляра Kong: он защищает от перегрузки, а не от подбора пароля.
 
 Ошибки самого Kong (`404`, `413`, `429`) приходят в формате `{"message": "..."}`, а не `application/problem+json`, как у сервисов.
 
