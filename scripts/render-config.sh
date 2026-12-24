@@ -47,11 +47,11 @@ source_config=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)/kong.yml
 [[ ! $output -ef $source_config ]] || fail 'Output cannot replace the source kong.yml'
 
 # Verify the inventory before rewriting: a renamed, duplicated or already rewritten upstream is an error.
-upstreams='auth,catalog,media,moderation,search,submission'
+upstreams='antifraud,auth,catalog,media,moderation,search,submission'
 if [[ $target == kubernetes ]]; then
   yq -e "(([.services[].name] | sort | join(\",\")) == \"$upstreams\") and
-    (([.services[] | select(.url | test(\"^http://host[.]docker[.]internal:[0-9]+$\"))] | length) == 6)" \
-    "$source_config" >/dev/null || fail 'Expected exactly the six host.docker.internal application upstreams'
+    (([.services[] | select(.url | test(\"^http://host[.]docker[.]internal:[0-9]+$\"))] | length) == 7)" \
+    "$source_config" >/dev/null || fail 'Expected exactly the seven host.docker.internal application upstreams'
 fi
 
 export SD_KONG_ORIGIN="$origin" SD_KONG_OTLP="$endpoint" SD_KONG_SAMPLE_RATE="$rate" SD_KONG_PROFILE="$profile"

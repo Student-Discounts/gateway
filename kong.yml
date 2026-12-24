@@ -79,6 +79,29 @@ services:
         paths: ['~/api/v1/search(/|$)']
         strip_path: false
 
+  - name: antifraud
+    url: http://host.docker.internal:8086
+    routes:
+      - name: antifraud
+        paths: ['~/api/v1/antifraud(/|$)']
+        strip_path: false
+      - name: antifraud-activity
+        methods: [POST]
+        paths: ['~/api/v1/antifraud/(events|visitor-tokens)$']
+        strip_path: false
+        regex_priority: 10
+        plugins:
+          - name: rate-limiting
+            config:
+              minute: 120
+              limit_by: ip
+              policy: local
+              error_message: Too many requests, try again later
+          - name: request-size-limiting
+            config:
+              allowed_payload_size: 16
+              size_unit: kilobytes
+
 plugins:
   # Недопустимый идентификатор от клиента отбрасывается до плагина correlation-id, и тот
   # генерирует новый. Формат — тот, что принимают все сервисы (auth и submission).
