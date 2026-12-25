@@ -1,0 +1,14 @@
+services:
+  kong:
+    environment:
+      KONG_TRACING_INSTRUMENTATIONS: request,balancer
+      KONG_PROXY_ACCESS_LOG: "off"
+    volumes:
+      - ${KONG_RENDERED_CONFIG:?provide the rendered gateway configuration}:/kong/kong.yml:ro
+    networks:
+      - sd-telemetry
+
+networks:
+  sd-telemetry:
+    external: true
+    name: sd-telemetry
